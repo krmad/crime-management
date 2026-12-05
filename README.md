@@ -13,6 +13,8 @@ Crime Management Operations is a Laravel web application for authorized personne
 - **People management** for suspects and victims, including case links, relationship status, and notes.
 - **Evidence management** with private file upload/download, reference numbers, item details, and a custody log for transfers, releases, and disposal.
 - **Reports** with date, status, and classification filters, summary counts, outcomes, investigator workload, and filtered CSV export.
+- **Gunshot alert operations** with a live sensor map, alert acknowledgement/dispatch/resolution workflow, false-alarm handling, audit trails, history, and optional case linking or case creation.
+- **Gunshot sensor administration** with sensor registration, API-key rotation/revocation, heartbeat status, and test alert generation.
 - **User and officer administration** with account activation/deactivation, role assignment (including Judge accounts), and officer profile archival.
 - **Account management** through Laravel Breeze: login, password reset, email verification, password confirmation, and profile updates.
 - **Consistent branding and dark mode** using a shared inline shield-and-checkmark logo, a configurable application name, and a saved light/dark preference.
@@ -96,7 +98,7 @@ Key settings in `.env`:
 - `SESSION_DRIVER`, `CACHE_STORE`, and `QUEUE_CONNECTION`: default to `database`, so migrations are required before login.
 - `FILESYSTEM_DISK`: defaults to `local`; evidence files are stored privately and downloaded through authorized routes.
 - `MAIL_MAILER`: defaults to `log` for local development.
-- `GUNSHOT_*`: tune deduplication, confidence, rate limiting, and ingestion age limits for the gunshot sensor API.
+- `GUNSHOT_*`: tune deduplication, confidence, rate limiting, ingestion age limits, history pagination, and live-stream polling/lifetime limits for gunshot alerts.
 
 To use MySQL instead of SQLite, create the database and update the `DB_*` values in `.env` before running migrations:
 
@@ -159,6 +161,34 @@ curl -X POST http://localhost:8000/api/v1/gunshots \
 | `audio_url` | Optional HTTPS URL. |
 
 Detections from any sensor that fall within `GUNSHOT_DEDUP_RADIUS_METERS` (default 500) and `GUNSHOT_DEDUP_WINDOW_SECONDS` (default 120) of each other share a deduplication group; the highest-confidence alert is marked primary. Requests are limited to `GUNSHOT_RATE_LIMIT_PER_MINUTE` (default 60) per sensor. A successful ingestion returns `201` with the stored alert.
+
+## Gunshot alert operations
+
+Authorized users work with gunshot alerts at `/gunshots`. The dashboard shows primary, high-confidence alerts with live updates over server-sent events (SSE); history at `/gunshots/history` includes filters and lower-confidence or duplicate alerts. Administrators manage sensors and API keys at `/gunshot-sensors`, where they can rotate or revoke keys, view heartbeat/offline status, and send a test alert.
+
+Alert transitions are enforced in `app/Enums/GunshotAlertStatus.php`:
+
+| From | Allowed actions |
+| --- | --- |
+| New | Acknowledge, Mark false alarm |
+| Acknowledged | Dispatch, Mark false alarm |
+| Dispatched | Resolve, Mark false alarm |
+| Resolved | None |
+| False alarm | None |
+
+Each action is transactional, checks the submitted `from_status`, and writes an audit entry. Investigators can dispatch, resolve, and dismiss alerts; police officers can view and acknowledge; judges have no gunshot access. Alerts can be linked to a visible existing case or can create a prefilled case with the alert coordinates and detection time; the case remains subject to the normal case-visibility rules.
+
+The live dashboard uses `GET /gunshots/stream`, which requires an authenticated session and sends `gunshot-alert` events for primary, high-confidence alerts. The stream supports `Last-Event-ID` replay, heartbeats, periodic permission checks, and a per-user concurrent-stream cap. It is intended for development behind `php artisan serve`; in production, disable proxy buffering for this route (the response already sends `X-Accel-Buffering: no`). Tune the stream with the `GUNSHOT_STREAM_*` environment variables in `config/gunshot.php`.
+
+To generate a demo detection without hardware, create a sensor first and run:
+
+```bash
+./scripts/simulate-gunshot.sh "<prefix>.<secret>" 9.0301 38.7401 0.92
+```
+
+The script posts one detection to `/api/v1/gunshots`; its optional arguments are latitude, longitude, confidence, and base URL. Test alerts created from the sensor administration screen are flagged `is_test` and display a test badge in the dashboard and history.
+
+Existing installations should run `php artisan migrate` to add the `is_test` column and dashboard index used by alert operations.
 
 ## Roles and permissions
 
