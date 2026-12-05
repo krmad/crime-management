@@ -6,6 +6,8 @@ use App\Casts\UtcDateTime;
 use App\Enums\GunshotAlertStatus;
 use Database\Factories\GunshotAlertFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'is_primary',
     'low_confidence',
     'linked_case_id',
+    'is_test',
 ])]
 class GunshotAlert extends Model
 {
@@ -33,6 +36,7 @@ class GunshotAlert extends Model
         'status' => GunshotAlertStatus::New->value,
         'is_primary' => false,
         'low_confidence' => false,
+        'is_test' => false,
     ];
 
     protected function casts(): array
@@ -45,7 +49,14 @@ class GunshotAlert extends Model
             'confidence' => 'decimal:3',
             'is_primary' => 'boolean',
             'low_confidence' => 'boolean',
+            'is_test' => 'boolean',
         ];
+    }
+
+    #[Scope]
+    protected function streamable(Builder $query): void
+    {
+        $query->where('is_primary', true)->where('low_confidence', false);
     }
 
     public function sensor(): BelongsTo

@@ -16,7 +16,7 @@ class GunshotDeduplicator
     /**
      * @param  array{detected_at: string, latitude: numeric, longitude: numeric, confidence: numeric, audio_url?: ?string}  $data
      */
-    public function ingest(GunshotSensor $sensor, array $data): GunshotAlert
+    public function ingest(GunshotSensor $sensor, array $data, bool $isTest = false): GunshotAlert
     {
         $detectedAt = Carbon::parse($data['detected_at'])->utc();
         $latitude = (float) $data['latitude'];
@@ -36,6 +36,7 @@ class GunshotDeduplicator
             $windowSeconds,
             $radiusMeters,
             $minimumConfidence,
+            $isTest,
         ): GunshotAlert {
             $matchIds = $this->matchingAlertIds($detectedAt, $latitude, $longitude, $windowSeconds, $radiusMeters);
 
@@ -53,6 +54,7 @@ class GunshotDeduplicator
                 'is_primary' => false,
                 'low_confidence' => $confidence < $minimumConfidence,
                 'linked_case_id' => null,
+                'is_test' => $isTest,
             ]);
 
             $this->syncPrimary($dedupGroupId);

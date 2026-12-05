@@ -30,6 +30,7 @@ class GunshotAlertFactory extends Factory
             'is_primary' => true,
             'low_confidence' => false,
             'linked_case_id' => null,
+            'is_test' => false,
         ];
     }
 
@@ -51,6 +52,13 @@ class GunshotAlertFactory extends Factory
     {
         return $this->state(fn () => [
             'low_confidence' => true,
+        ]);
+    }
+
+    public function testAlert(): static
+    {
+        return $this->state(fn () => [
+            'is_test' => true,
         ]);
     }
 }

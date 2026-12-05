@@ -7,6 +7,7 @@ use App\Http\Controllers\CommunityTipController;
 use App\Http\Controllers\CrimeCaseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EvidenceController;
+use App\Http\Controllers\GunshotAlertController;
 use App\Http\Controllers\GunshotSensorController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\OfficerProfileController;
@@ -79,6 +80,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/threshold-alerts', [ThresholdAlertController::class, 'index'])->name('threshold-alerts.index');
     Route::patch('/threshold-alerts/{thresholdAlert}', [ThresholdAlertController::class, 'update'])->name('threshold-alerts.update');
 
+    Route::get('/gunshots/history', [GunshotAlertController::class, 'history'])->name('gunshots.history');
+    Route::get('/gunshots', [GunshotAlertController::class, 'index'])->name('gunshots.index');
+    Route::post('/gunshots/test-alert', [GunshotAlertController::class, 'sendTestAlert'])->name('gunshots.test-alert');
+    Route::get('/gunshots/{gunshotAlert}', [GunshotAlertController::class, 'show'])->name('gunshots.show');
+    Route::patch('/gunshots/{gunshotAlert}/acknowledge', [GunshotAlertController::class, 'acknowledge'])->name('gunshots.acknowledge');
+    Route::patch('/gunshots/{gunshotAlert}/dispatch', [GunshotAlertController::class, 'dispatch'])->name('gunshots.dispatch');
+    Route::patch('/gunshots/{gunshotAlert}/resolve', [GunshotAlertController::class, 'resolve'])->name('gunshots.resolve');
+    Route::patch('/gunshots/{gunshotAlert}/false-alarm', [GunshotAlertController::class, 'markFalseAlarm'])->name('gunshots.false-alarm');
+    Route::post('/gunshots/{gunshotAlert}/link-case', [GunshotAlertController::class, 'linkCase'])->name('gunshots.link-case');
+    Route::post('/gunshots/{gunshotAlert}/create-case', [GunshotAlertController::class, 'createCase'])->name('gunshots.create-case');
 
     Route::resource('gunshot-sensors', GunshotSensorController::class)
         ->parameters(['gunshot-sensors' => 'gunshotSensor'])

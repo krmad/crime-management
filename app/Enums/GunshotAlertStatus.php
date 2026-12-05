@@ -20,4 +20,22 @@ enum GunshotAlertStatus: string
             self::FalseAlarm => 'False alarm',
         };
     }
+
+    /**
+     * @return array<int, self>
+     */
+    public function allowedTransitions(): array
+    {
+        return match ($this) {
+            self::New => [self::Acknowledged, self::FalseAlarm],
+            self::Acknowledged => [self::Dispatched, self::FalseAlarm],
+            self::Dispatched => [self::Resolved, self::FalseAlarm],
+            self::Resolved, self::FalseAlarm => [],
+        };
+    }
+
+    public function canTransitionTo(self $status): bool
+    {
+        return in_array($status, $this->allowedTransitions(), true);
+    }
 }
