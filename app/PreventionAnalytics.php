@@ -54,11 +54,13 @@ class PreventionAnalytics
             ->map(fn (int $offset): string => $currentMonth->copy()->subMonths($periods - 1 - $offset)->format('Y-m'))
             ->all();
 
+        $timezone = $this->timezoneSqlModifier();
+
         $rows = $this->casesQuery($user, $days)
             ->select('crime_type', 'area_key')
-            ->selectRaw("strftime('%Y-%m', COALESCE(incident_date, created_at)) as month_key")
+            ->selectRaw("strftime('%Y-%m', COALESCE(incident_date, created_at), ?) as month_key", [$timezone])
             ->selectRaw('COUNT(*) as total')
-            ->groupByRaw("crime_type, area_key, strftime('%Y-%m', COALESCE(incident_date, created_at))")
+            ->groupByRaw("crime_type, area_key, strftime('%Y-%m', COALESCE(incident_date, created_at), ?)", [$timezone])
             ->get()
             ->map(fn ($row): array => [
                 'month' => (string) $row->month_key,
@@ -90,25 +92,25 @@ class PreventionAnalytics
     }
 
     /**
-     * Hour and weekday buckets are read directly from the stored timestamps.
-     * Laravel writes those timestamps in the application timezone, so the app
-     * timezone must stay UTC (APP_TIMEZONE=UTC) to keep buckets stable.
+     * Stored UTC timestamps are converted to the application timezone before
+     * the hour and weekday are bucketed, so patrol windows match local time.
      *
      * @return array<int, array{area: string, areaKey: string, dayType: string, window: string, windowStart: int, total: int}>
      */
     public function patrols(User $user, int $days, int $windowHours, int $limit): array
     {
         $windowHours = max(1, min(24, $windowHours));
+        $timezone = $this->timezoneSqlModifier();
 
         return $this->casesQuery($user, $days)
             ->select('area_key')
             ->selectRaw('MIN(location) as area_label')
-            ->selectRaw("strftime('%H', COALESCE(incident_date, created_at)) as hour_bucket")
-            ->selectRaw("strftime('%w', COALESCE(incident_date, created_at)) as weekday")
+            ->selectRaw("strftime('%H', COALESCE(incident_date, created_at), ?) as hour_bucket", [$timezone])
+            ->selectRaw("strftime('%w', COALESCE(incident_date, created_at), ?) as weekday", [$timezone])
             ->selectRaw('COUNT(*) as total')
             ->whereNotNull('area_key')
             ->where('area_key', '<>', '')
-            ->groupByRaw("area_key, strftime('%H', COALESCE(incident_date, created_at)), strftime('%w', COALESCE(incident_date, created_at))")
+            ->groupByRaw("area_key, strftime('%H', COALESCE(incident_date, created_at), ?), strftime('%w', COALESCE(incident_date, created_at), ?)", [$timezone, $timezone])
             ->get()
             ->groupBy(function ($row) use ($windowHours): string {
                 $areaKey = (string) AreaNormalizer::normalize($row->area_key);
@@ -141,10 +143,15 @@ class PreventionAnalytics
     {
         Gate::forUser($user)->authorize('viewAny', CrimeCase::class);
 
-        $since = now()->subDays(max(1, $days));
+        $since = now()->subDays(max(1, $days))->utc();
 
         return CrimeCase::visibleTo($user)
             ->whereRaw('COALESCE(incident_date, created_at) >= ?', [$since->toDateTimeString()]);
+    }
+
+    private function timezoneSqlModifier(): string
+    {
+        return sprintf('%+d minutes', now(config('app.timezone'))->utcOffset());
     }
 
     private function cases(User $user, int $days): Collection

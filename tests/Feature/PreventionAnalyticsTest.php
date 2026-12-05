@@ -103,7 +103,7 @@ test('trends report exact monthly totals and rising indicators', function () {
     ]);
 });
 
-test('patrol bucketing stays in the UTC application timezone', function () {
+test('patrol bucketing converts stored UTC timestamps to the app timezone', function () {
     $this->travelTo(Carbon::parse('2026-06-15 12:00:00'));
 
     $admin = analyticsUser(UserRole::Administrator);
@@ -112,12 +112,12 @@ test('patrol bucketing stays in the UTC application timezone', function () {
         'location' => 'Downtown District',
         'area_key' => 'downtown district',
         'crime_type' => 'Burglary',
-        'incident_date' => Carbon::parse('2026-06-10 23:30:00', 'UTC'),
+        'incident_date' => Carbon::parse('2026-06-10 20:30:00', 'UTC'),
     ]);
 
     $patrols = app(PreventionAnalytics::class)->patrols($admin, 365, 3, 10);
 
-    expect(config('app.timezone'))->toBe('UTC')
+    expect(config('app.timezone'))->toBe('Africa/Addis_Ababa')
         ->and($patrols)->toHaveCount(1)
         ->and($patrols[0]['windowStart'])->toBe(21)
         ->and($patrols[0]['window'])->toBe('21:00–00:00')

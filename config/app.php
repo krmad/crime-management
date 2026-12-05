@@ -63,12 +63,12 @@ return [
     |
     | Here you may specify the default timezone for your application, which
     | will be used by the PHP date and date-time functions. Crime prevention
-    | analytics bucket stored timestamps by hour and weekday, so this must
-    | remain "UTC" (see App\PreventionAnalytics).
+    | analytics convert stored UTC timestamps into this timezone before
+    | bucketing incidents by hour and weekday (see App\PreventionAnalytics).
     |
     */
 
-    'timezone' => env('APP_TIMEZONE', 'UTC'),
+    'timezone' => env('APP_TIMEZONE', 'Africa/Addis_Ababa'),
 
     /*
     |--------------------------------------------------------------------------

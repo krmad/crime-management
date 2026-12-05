@@ -92,9 +92,11 @@ Key settings in `.env`:
 - `APP_NAME` and `APP_BRAND_NAME`: set to `Crime Management Operations` in `.env.example`; the visible branding uses `APP_BRAND_NAME` with a full-name fallback.
 - `APP_URL`: defaults to `http://localhost:8000`.
 - `DB_CONNECTION`: defaults to `sqlite`; the SQLite file defaults to `database/database.sqlite`.
+- `DB_JOURNAL_MODE`: defaults to `WAL`, which keeps sensor ingestion responsive while the SQLite database is being read.
 - `SESSION_DRIVER`, `CACHE_STORE`, and `QUEUE_CONNECTION`: default to `database`, so migrations are required before login.
 - `FILESYSTEM_DISK`: defaults to `local`; evidence files are stored privately and downloaded through authorized routes.
 - `MAIL_MAILER`: defaults to `log` for local development.
+- `GUNSHOT_*`: tune deduplication, confidence, rate limiting, and ingestion age limits for the gunshot sensor API.
 
 To use MySQL instead of SQLite, create the database and update the `DB_*` values in `.env` before running migrations:
 
@@ -123,6 +125,41 @@ php artisan schedule:work
 
 In production, configure the standard Laravel scheduler cron entry or a long-running process manager so this command executes continuously.
 
+## Gunshot sensor ingestion API
+
+Sensors authenticate with an API key in the `X-Sensor-Key` header. Keys are issued as `prefix.secret`; only the lookup prefix and a SHA-256 hash are stored. Missing or invalid keys receive `401`, while disabled or revoked sensors receive `403`.
+
+Create a sensor from the console and copy the returned plaintext key immediately, because it is not retrievable later:
+
+```bash
+php artisan tinker --execute '$sensor = App\Models\GunshotSensor::query()->create(["name" => "Market Square", "area_key" => "downtown district", "latitude" => 9.03, "longitude" => 38.74]); echo $sensor->plainApiKey;'
+```
+
+Send a detection to `POST /api/v1/gunshots`:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/gunshots \
+  -H "Content-Type: application/json" \
+  -H "X-Sensor-Key: <prefix>.<secret>" \
+  -d '{
+    "detected_at": "2026-12-05T08:15:00Z",
+    "latitude": 9.0301,
+    "longitude": 38.7401,
+    "confidence": 0.92,
+    "audio_url": "https://example.com/audio/detection.wav"
+  }'
+```
+
+| Field | Rules |
+| --- | --- |
+| `detected_at` | Required ISO-8601 timestamp; cannot be in the future or older than `GUNSHOT_MAX_INGEST_AGE_SECONDS` (default 300). |
+| `latitude` | Required number between -90 and 90. |
+| `longitude` | Required number between -180 and 180. |
+| `confidence` | Required number between 0 and 1; values below `GUNSHOT_MINIMUM_CONFIDENCE` (default 0.5) are flagged as low confidence. |
+| `audio_url` | Optional HTTPS URL. |
+
+Detections from any sensor that fall within `GUNSHOT_DEDUP_RADIUS_METERS` (default 500) and `GUNSHOT_DEDUP_WINDOW_SECONDS` (default 120) of each other share a deduplication group; the highest-confidence alert is marked primary. Requests are limited to `GUNSHOT_RATE_LIMIT_PER_MINUTE` (default 60) per sensor. A successful ingestion returns `201` with the stored alert.
+
 ## Roles and permissions
 
 Roles are defined in `app/Enums/UserRole.php` and enforced through Gates in `app/Providers/AppServiceProvider.php` and policies in `app/Policies/`. Judge accounts are available for users who should not have case, evidence, people-management, or administrator permissions.
@@ -140,6 +177,9 @@ Roles are defined in `app/Enums/UserRole.php` and enforced through Gates in `app
 | Link/manage people and evidence on open cases | Yes | Assigned cases | Created cases | No |
 | Release/dispose evidence | Yes | No | No | No |
 | Create standalone suspects/victims | Yes | No | No | No |
+| View and acknowledge gunshot alerts | Yes | Yes | Yes | No |
+| Dispatch, resolve, or dismiss gunshot alerts | Yes | Yes | No | No |
+| Manage gunshot sensors and API keys | Yes | No | No | No |
 | Manage users and officer profiles | Yes | No | No | No |
 
 Inactive users cannot log in. Administrators cannot deactivate or demote the last active administrator.
@@ -197,12 +237,13 @@ If a page reports a missing Vite manifest, run `npm run build` or start `npm run
 ## Project structure
 
 - `app/Enums/`: role and domain status enums.
-- `app/Http/Controllers/`: application and authentication controllers.
+- `app/Http/Controllers/`: application, authentication, and API controllers.
 - `app/Http/Requests/`: validation and authorization rules.
-- `app/Policies/`: case, evidence, suspect, and victim authorization.
+- `app/Policies/`: case, evidence, suspect, victim, prevention, and gunshot authorization.
 - `resources/views/components/`: reusable UI components, logo, theme toggle, and status badges.
-- `routes/web.php`: all application routes.
-- `tests/Feature/`: Pest feature coverage for workflows, permissions, validation, branding, and theme behavior.
+- `routes/web.php`: browser application routes.
+- `routes/api.php`: sensor ingestion API routes.
+- `tests/Feature/`: Pest feature coverage for workflows, permissions, validation, branding, theme, and ingestion behavior.
 
 ## License
 

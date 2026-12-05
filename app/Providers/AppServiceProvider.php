@@ -6,6 +6,8 @@ use App\Enums\UserRole;
 use App\Models\CommunityTip;
 use App\Models\CrimeCase;
 use App\Models\Evidence;
+use App\Models\GunshotAlert;
+use App\Models\GunshotSensor;
 use App\Models\PreventionCampaign;
 use App\Models\PreventionThreshold;
 use App\Models\Suspect;
@@ -14,6 +16,8 @@ use App\Models\Victim;
 use App\Policies\CommunityTipPolicy;
 use App\Policies\CrimeCasePolicy;
 use App\Policies\EvidencePolicy;
+use App\Policies\GunshotAlertPolicy;
+use App\Policies\GunshotSensorPolicy;
 use App\Policies\PreventionCampaignPolicy;
 use App\Policies\PreventionThresholdPolicy;
 use App\Policies\SuspectPolicy;
@@ -77,7 +81,35 @@ class AppServiceProvider extends ServiceProvider
             UserRole::Investigator,
         ], true));
 
+        Gate::define('view-gunshot-alerts', fn (User $user): bool => in_array($user->role, [
+            UserRole::Administrator,
+            UserRole::Investigator,
+            UserRole::PoliceOfficer,
+        ], true));
+
+        Gate::define('acknowledge-gunshot-alerts', fn (User $user): bool => in_array($user->role, [
+            UserRole::Administrator,
+            UserRole::Investigator,
+            UserRole::PoliceOfficer,
+        ], true));
+
+        Gate::define('dispatch-gunshot-alerts', fn (User $user): bool => in_array($user->role, [
+            UserRole::Administrator,
+            UserRole::Investigator,
+        ], true));
+
+        Gate::define('manage-gunshot-sensors', fn (User $user): bool => $user->role === UserRole::Administrator);
+
         RateLimiter::for('community-tips', fn (Request $request): Limit => Limit::perMinute(5)->by($request->ip() ?? 'unknown'));
+
+        RateLimiter::for('gunshot-ingest', function (Request $request): Limit {
+            $sensor = $request->attributes->get('gunshot_sensor');
+            $key = $sensor instanceof GunshotSensor
+                ? 'sensor-'.$sensor->getKey()
+                : 'ip-'.($request->ip() ?? 'unknown');
+
+            return Limit::perMinute(max(1, (int) config('gunshot.rate_limit_per_minute')))->by($key);
+        });
 
         RateLimiter::for('geocoding', fn (Request $request): array => [
             Limit::perSecond(1)->by('nominatim-global'),
@@ -87,6 +119,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(CommunityTip::class, CommunityTipPolicy::class);
         Gate::policy(CrimeCase::class, CrimeCasePolicy::class);
         Gate::policy(Evidence::class, EvidencePolicy::class);
+        Gate::policy(GunshotAlert::class, GunshotAlertPolicy::class);
+        Gate::policy(GunshotSensor::class, GunshotSensorPolicy::class);
         Gate::policy(PreventionCampaign::class, PreventionCampaignPolicy::class);
         Gate::policy(PreventionThreshold::class, PreventionThresholdPolicy::class);
         Gate::policy(Suspect::class, SuspectPolicy::class);
