@@ -5,8 +5,11 @@
 
     <x-page-container>
         <div class="mx-auto max-w-3xl space-y-6">
-            <x-card title="Case" subtitle="The case this item belongs to">
-                <p class="text-sm text-muted">{{ __('Case') }}: {{ $case->title }}</p>
+            <x-card :title="__('Case file')" :subtitle="__('Confirm the linked case before registering this item.')">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <p class="text-sm text-muted">{{ __('Case') }}: <span class="font-semibold text-ink">{{ $case->title }}</span></p>
+                    <p class="text-sm text-muted">{{ __('Incident location') }}: <span class="font-semibold text-ink">{{ $case->location }}</span></p>
+                </div>
             </x-card>
 
             <x-card title="Evidence details" subtitle="Record the item's identifying information">
@@ -43,7 +46,7 @@
                         </div>
 
                         <div>
-                            <x-input-label for="storage_location" :value="__('Storage location')" />
+                            <x-input-label for="storage_location" :value="__('Evidence storage location')" />
                             <x-text-input id="storage_location" name="storage_location" type="text" class="mt-1 block w-full" :value="old('storage_location')" required />
                             <x-input-error :messages="$errors->get('storage_location')" class="mt-2" />
                         </div>

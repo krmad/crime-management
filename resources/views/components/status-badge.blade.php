@@ -22,6 +22,18 @@
         'retired' => 'bg-canvas text-muted',
         'active' => 'bg-success-soft text-success-ink dark:text-success',
         'inactive' => 'bg-canvas text-muted',
+        'new' => 'bg-warning-soft text-warning-ink dark:text-warning',
+        'reviewing' => 'bg-brand-soft text-brand-ink dark:text-brand',
+        'actioned' => 'bg-success-soft text-success-ink dark:text-success',
+        'planned' => 'bg-canvas text-muted',
+        'cancelled' => 'bg-canvas text-muted',
+        'pending' => 'bg-warning-soft text-warning-ink dark:text-warning',
+        'acknowledged' => 'bg-success-soft text-success-ink dark:text-success',
+        'created' => 'bg-brand-soft text-brand-ink dark:text-brand',
+        'updated' => 'bg-brand-soft text-brand-ink dark:text-brand',
+        'activated' => 'bg-success-soft text-success-ink dark:text-success',
+        'deactivated' => 'bg-canvas text-muted',
+        'deleted' => 'bg-canvas text-muted',
         'yes' => 'bg-success-soft text-success-ink dark:text-success',
         'no' => 'bg-canvas text-muted',
     ];
@@ -30,5 +42,5 @@
 @endphp
 
 <span {{ $attributes->merge(['class' => 'inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold '.$tone]) }}>
-    {{ \Illuminate\Support\Str::headline((string) $status) }}
+    {{ __(\Illuminate\Support\Str::headline((string) $status)) }}
 </span>

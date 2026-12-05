@@ -78,6 +78,27 @@ test('authorized roles view the case evidence section and evidence details', fun
     UserRole::Investigator,
 ]);
 
+test('evidence views distinguish incident location from evidence storage location', function () {
+    $officer = evidenceTestUser(UserRole::PoliceOfficer);
+    $case = evidenceTestCase($officer);
+    $case->forceFill(['location' => 'Harbor District'])->save();
+    $evidence = evidenceWithCollectionLog($case, $officer, ['storage_location' => 'Evidence Room 7']);
+
+    $this->actingAs($officer)->get(route('evidence.index'))
+        ->assertOk()
+        ->assertSee('Incident location')
+        ->assertSee('Harbor District')
+        ->assertSee('Evidence storage location')
+        ->assertSee('Evidence Room 7');
+
+    $this->actingAs($officer)->get(route('evidence.show', $evidence))
+        ->assertOk()
+        ->assertSee('Incident location')
+        ->assertSee('Harbor District')
+        ->assertSee('Evidence storage location')
+        ->assertSee('Evidence Room 7');
+});
+
 test('unrelated users cannot view or download another case evidence', function (UserRole $role) {
     $actor = evidenceTestUser($role);
     $officer = evidenceTestUser(UserRole::PoliceOfficer);

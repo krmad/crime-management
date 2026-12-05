@@ -1,4 +1,4 @@
-@props(['align' => 'right', 'width' => '48', 'contentClasses' => 'py-1'])
+@props(['align' => 'right', 'width' => '48', 'contentClasses' => 'p-1.5'])
 
 @php
     $alignmentClasses = match ($align) {
@@ -13,7 +13,7 @@
     };
 @endphp
 
-<div class="relative" x-data="{ open: false }" @click.outside="open = false" @close.stop="open = false">
+<div {{ $attributes->merge(['class' => 'relative']) }} x-data="{ open: false }" @click.outside="open = false" @close.stop="open = false">
     <div @click="open = ! open">
         {{ $trigger }}
     </div>
@@ -25,10 +25,10 @@
             x-transition:leave="transition ease-in duration-75"
             x-transition:leave-start="opacity-100 scale-100"
             x-transition:leave-end="opacity-0 scale-95"
-            class="absolute z-50 mt-2 {{ $width }} rounded-xl border border-line bg-surface shadow-card {{ $alignmentClasses }}"
+            class="absolute z-50 mt-2 {{ $width }} rounded-xl border border-line bg-surface/95 p-1 shadow-card ring-1 ring-black/5 backdrop-blur-sm dark:ring-white/5 {{ $alignmentClasses }}"
             style="display: none;"
             @click="open = false">
-        <div class="rounded-xl {{ $contentClasses }}">
+        <div class="rounded-lg {{ $contentClasses }}">
             {{ $content }}
         </div>
     </div>

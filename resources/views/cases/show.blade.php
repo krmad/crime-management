@@ -240,126 +240,211 @@
             @if ($case->suspects->isEmpty())
                 <x-empty-state :title="__('No known suspect at time of report')" icon="suspect" />
             @else
-                <div class="space-y-3">
+                <div class="grid gap-4 md:grid-cols-2">
                     @foreach ($case->suspects as $suspect)
-                        <div class="rounded-lg border border-line bg-canvas p-4">
-                            <div class="flex flex-wrap items-start justify-between gap-3">
-                                <div>
-                                    <a href="{{ route('suspects.show', $suspect) }}" class="font-semibold text-brand transition hover:text-brand-dark">{{ $suspect->full_name }}</a>
-                                    @if (filled($suspect->alias))
-                                        <p class="mt-1 text-xs text-muted">{{ __('Alias') }}: {{ $suspect->alias }}</p>
-                                    @endif
-                                    <p class="mt-1 text-xs text-muted">{{ \Illuminate\Support\Str::headline($suspect->pivot->status?->value ?? '') }}</p>
+                        <article class="flex h-full flex-col rounded-xl border border-line bg-canvas p-5 shadow-card">
+                            <div class="flex items-start gap-4">
+                                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+                                    <x-icon name="suspect" class="h-5 w-5" />
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    <a href="{{ route('suspects.show', $suspect) }}" class="text-base font-semibold leading-tight text-brand transition hover:text-brand-dark">{{ $suspect->full_name }}</a>
+                                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                                        <x-status-badge :status="$suspect->pivot->status?->value ?? ''" />
+                                        @if (filled($suspect->alias))
+                                            <span class="rounded-full bg-surface px-2.5 py-1 text-xs text-muted">{{ __('Alias') }}: {{ $suspect->alias }}</span>
+                                        @endif
+                                    </div>
                                 </div>
-
-                                @if (filled($suspect->pivot->notes))
-                                    <p class="max-w-xl whitespace-pre-line text-sm text-muted">{{ $suspect->pivot->notes }}</p>
-                                @endif
                             </div>
 
+                            @if (filled($suspect->alias) || filled($suspect->date_of_birth) || filled($suspect->gender) || filled($suspect->phone) || filled($suspect->address))
+                                <dl class="mt-5 grid gap-x-4 gap-y-3 border-t border-line pt-4 text-sm sm:grid-cols-2">
+                                    @if (filled($suspect->alias))
+                                        <div class="min-w-0">
+                                            <dt class="text-xs font-medium uppercase tracking-wide text-muted">{{ __('Alias') }}</dt>
+                                            <dd class="mt-0.5 break-words text-ink">{{ $suspect->alias }}</dd>
+                                        </div>
+                                    @endif
+                                    @if (filled($suspect->date_of_birth))
+                                        <div class="min-w-0">
+                                            <dt class="text-xs font-medium uppercase tracking-wide text-muted">{{ __('Date of birth') }}</dt>
+                                            <dd class="mt-0.5 text-ink">{{ $suspect->date_of_birth?->format('Y-m-d') }}</dd>
+                                        </div>
+                                    @endif
+                                    @if (filled($suspect->gender))
+                                        <div class="min-w-0">
+                                            <dt class="text-xs font-medium uppercase tracking-wide text-muted">{{ __('Gender') }}</dt>
+                                            <dd class="mt-0.5 break-words text-ink">{{ $suspect->gender }}</dd>
+                                        </div>
+                                    @endif
+                                    @if (filled($suspect->phone))
+                                        <div class="min-w-0">
+                                            <dt class="text-xs font-medium uppercase tracking-wide text-muted">{{ __('Phone') }}</dt>
+                                            <dd class="mt-0.5 break-words text-ink">{{ $suspect->phone }}</dd>
+                                        </div>
+                                    @endif
+                                    @if (filled($suspect->address))
+                                        <div class="min-w-0 sm:col-span-2">
+                                            <dt class="text-xs font-medium uppercase tracking-wide text-muted">{{ __('Address') }}</dt>
+                                            <dd class="mt-0.5 break-words text-ink">{{ $suspect->address }}</dd>
+                                        </div>
+                                    @endif
+                                </dl>
+                            @else
+                                <p class="mt-5 border-t border-line pt-4 text-sm text-muted">{{ __('No additional details recorded.') }}</p>
+                            @endif
+
+                            @if (filled($suspect->pivot->notes))
+                                <div class="mt-4 rounded-lg border border-line bg-surface p-4">
+                                    <p class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted">
+                                        <x-icon name="clipboard" class="h-4 w-4" />
+                                        {{ __('Case notes') }}
+                                    </p>
+                                    <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink">{{ $suspect->pivot->notes }}</p>
+                                </div>
+                            @endif
+
                             @can('managePeople', $case)
-                                <form method="POST" action="{{ route('cases.suspects.update', [$case, $suspect]) }}" class="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-[1fr_180px_auto] sm:items-end">
+                                <form method="POST" action="{{ route('cases.suspects.update', [$case, $suspect]) }}" class="mt-4 grid gap-3 border-t border-line pt-4 lg:grid-cols-[minmax(0,1fr)_11rem_auto] lg:items-end">
                                     @csrf
                                     @method('PATCH')
 
                                     <div>
                                         <x-input-label for="suspect_notes_{{ $loop->index }}" :value="__('Notes')" />
                                         <x-textarea-input id="suspect_notes_{{ $loop->index }}" name="notes" rows="2">{{ old('notes', $suspect->pivot->notes) }}</x-textarea-input>
+                                        <x-input-error :messages="$errors->get('notes')" class="mt-2" />
                                     </div>
                                     <div>
                                         <x-input-label for="suspect_status_{{ $loop->index }}" :value="__('Status')" />
                                         <x-select-input id="suspect_status_{{ $loop->index }}" name="status" required>
                                             @foreach (\App\Enums\SuspectCaseStatus::cases() as $statusOption)
-                                                <option value="{{ $statusOption->value }}" @selected(old('status', $suspect->pivot->status?->value) === $statusOption->value)>{{ \Illuminate\Support\Str::headline($statusOption->value) }}</option>
+                                                <option value="{{ $statusOption->value }}" @selected(old('status', $suspect->pivot->status?->value) === $statusOption->value)>{{ __(\Illuminate\Support\Str::headline($statusOption->value)) }}</option>
                                             @endforeach
                                         </x-select-input>
+                                        <x-input-error :messages="$errors->get('status')" class="mt-2" />
                                     </div>
-                                    <x-secondary-button>{{ __('Save') }}</x-secondary-button>
+                                    <x-secondary-button type="submit" class="justify-center">{{ __('Save') }}</x-secondary-button>
                                 </form>
                             @endcan
-                        </div>
+                        </article>
                     @endforeach
                 </div>
             @endif
 
             @can('managePeople', $case)
-                <div class="mt-6 grid gap-5 border-t border-line pt-6 xl:grid-cols-2">
-                    <form method="POST" action="{{ route('cases.suspects.attach', $case) }}" class="space-y-4 rounded-lg border border-line bg-canvas p-4">
-                        @csrf
+                <div class="mt-6 grid gap-4 border-t border-line pt-6 lg:grid-cols-2">
+                    <details class="group overflow-hidden rounded-xl border border-line bg-canvas" @if ($errors->any()) open @endif>
+                        <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-4 transition hover:bg-surface [&::-webkit-details-marker]:hidden">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                                <x-icon name="plus" class="h-4 w-4" />
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-sm font-semibold text-ink">{{ __('Create New') }}</span>
+                                <span class="mt-0.5 block text-xs leading-relaxed text-muted">{{ __('Create a new suspect and link them to this case.') }}</span>
+                            </span>
+                            <x-icon name="arrow-right" class="h-4 w-4 shrink-0 rotate-90 text-muted transition-transform duration-200 group-open:-rotate-90" />
+                        </summary>
 
-                        <h5 class="font-semibold text-ink">{{ __('Link an existing suspect') }}</h5>
+                        <div class="border-t border-line bg-surface px-5 py-5">
+                            <form method="POST" action="{{ route('cases.suspects.store_new', $case) }}" class="space-y-4">
+                                @csrf
 
-                        <div>
-                            <x-input-label for="suspect_id" :value="__('Suspect')" />
-                            <x-select-input id="suspect_id" name="suspect_id" required>
-                                <option value="">{{ __('Select a suspect') }}</option>
-                                @foreach ($availableSuspects as $availableSuspect)
-                                    <option value="{{ $availableSuspect->id }}" @selected(old('suspect_id') == $availableSuspect->id)>{{ $availableSuspect->full_name }}</option>
-                                @endforeach
-                            </x-select-input>
-                            <x-input-error :messages="$errors->get('suspect_id')" class="mt-2" />
+                                <h5 class="font-semibold text-ink">{{ __('Create and link a suspect') }}</h5>
+
+                                <div>
+                                    <x-input-label for="new_suspect_full_name" :value="__('Full name')" />
+                                    <x-text-input id="new_suspect_full_name" name="full_name" type="text" class="mt-1 block w-full" :value="old('full_name')" required />
+                                    <x-input-error :messages="$errors->get('full_name')" class="mt-2" />
+                                </div>
+
+                                <div class="grid gap-4 sm:grid-cols-2">
+                                    <div>
+                                        <x-input-label for="new_suspect_alias" :value="__('Alias')" />
+                                        <x-text-input id="new_suspect_alias" name="alias" type="text" class="mt-1 block w-full" :value="old('alias')" />
+                                        <x-input-error :messages="$errors->get('alias')" class="mt-2" />
+                                    </div>
+                                    <div>
+                                        <x-input-label for="new_suspect_date_of_birth" :value="__('Date of birth')" />
+                                        <x-text-input id="new_suspect_date_of_birth" name="date_of_birth" type="date" class="mt-1 block w-full" :value="old('date_of_birth')" />
+                                        <x-input-error :messages="$errors->get('date_of_birth')" class="mt-2" />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <x-input-label for="new_suspect_notes" :value="__('Notes')" />
+                                    <x-textarea-input id="new_suspect_notes" name="notes" rows="2">{{ old('notes') }}</x-textarea-input>
+                                    <x-input-error :messages="$errors->get('notes')" class="mt-2" />
+                                </div>
+
+                                <div>
+                                    <x-input-label for="new_suspect_status" :value="__('Status')" />
+                                    <x-select-input id="new_suspect_status" name="status" required>
+                                        @foreach (\App\Enums\SuspectCaseStatus::cases() as $statusOption)
+                                            <option value="{{ $statusOption->value }}" @selected(old('status', \App\Enums\SuspectCaseStatus::Identified->value) === $statusOption->value)>{{ __(\Illuminate\Support\Str::headline($statusOption->value)) }}</option>
+                                        @endforeach
+                                    </x-select-input>
+                                    <x-input-error :messages="$errors->get('status')" class="mt-2" />
+                                </div>
+
+                                <x-primary-button>{{ __('Create and link suspect') }}</x-primary-button>
+                            </form>
                         </div>
+                    </details>
 
-                        <div>
-                            <x-input-label for="attach_suspect_notes" :value="__('Notes')" />
-                            <x-textarea-input id="attach_suspect_notes" name="notes" rows="2">{{ old('notes') }}</x-textarea-input>
+                    <details class="group overflow-hidden rounded-xl border border-line bg-canvas" @if ($errors->any()) open @endif>
+                        <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-4 transition hover:bg-surface [&::-webkit-details-marker]:hidden">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                                <x-icon name="search" class="h-4 w-4" />
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-sm font-semibold text-ink">{{ __('Link Existing') }}</span>
+                                <span class="mt-0.5 block text-xs leading-relaxed text-muted">{{ __('Link a person already in the suspect register to this case.') }}</span>
+                            </span>
+                            <x-icon name="arrow-right" class="h-4 w-4 shrink-0 rotate-90 text-muted transition-transform duration-200 group-open:-rotate-90" />
+                        </summary>
+
+                        <div class="border-t border-line bg-surface px-5 py-5">
+                            <form method="POST" action="{{ route('cases.suspects.attach', $case) }}" class="space-y-4">
+                                @csrf
+
+                                <h5 class="font-semibold text-ink">{{ __('Link an existing suspect') }}</h5>
+
+                                <div>
+                                    <x-input-label for="suspect_id" :value="__('Suspect')" />
+                                    <x-select-input id="suspect_id" name="suspect_id" required>
+                                        <option value="">{{ __('Select a suspect') }}</option>
+                                        @foreach ($availableSuspects as $availableSuspect)
+                                            <option value="{{ $availableSuspect->id }}" @selected(old('suspect_id') == $availableSuspect->id)>{{ $availableSuspect->full_name }}</option>
+                                        @endforeach
+                                    </x-select-input>
+                                    <x-input-error :messages="$errors->get('suspect_id')" class="mt-2" />
+                                </div>
+
+                                <div>
+                                    <x-input-label for="attach_suspect_notes" :value="__('Notes')" />
+                                    <x-textarea-input id="attach_suspect_notes" name="notes" rows="2">{{ old('notes') }}</x-textarea-input>
+                                    <x-input-error :messages="$errors->get('notes')" class="mt-2" />
+                                </div>
+
+                                <div>
+                                    <x-input-label for="attach_suspect_status" :value="__('Status')" />
+                                    <x-select-input id="attach_suspect_status" name="status" required>
+                                        @foreach (\App\Enums\SuspectCaseStatus::cases() as $statusOption)
+                                            <option value="{{ $statusOption->value }}" @selected(old('status', \App\Enums\SuspectCaseStatus::Identified->value) === $statusOption->value)>{{ __(\Illuminate\Support\Str::headline($statusOption->value)) }}</option>
+                                        @endforeach
+                                    </x-select-input>
+                                    <x-input-error :messages="$errors->get('status')" class="mt-2" />
+                                </div>
+
+                                @if ($availableSuspects->isEmpty())
+                                    <p class="text-sm text-muted">{{ __('No linkable suspects are available.') }}</p>
+                                @endif
+
+                                <x-primary-button>{{ __('Link suspect') }}</x-primary-button>
+                            </form>
                         </div>
-
-                        <div>
-                            <x-input-label for="attach_suspect_status" :value="__('Status')" />
-                            <x-select-input id="attach_suspect_status" name="status" required>
-                                @foreach (\App\Enums\SuspectCaseStatus::cases() as $statusOption)
-                                    <option value="{{ $statusOption->value }}" @selected(old('status', \App\Enums\SuspectCaseStatus::Identified->value) === $statusOption->value)>{{ \Illuminate\Support\Str::headline($statusOption->value) }}</option>
-                                @endforeach
-                            </x-select-input>
-                            <x-input-error :messages="$errors->get('status')" class="mt-2" />
-                        </div>
-
-                        @if ($availableSuspects->isEmpty())
-                            <p class="text-sm text-muted">{{ __('No linkable suspects are available.') }}</p>
-                        @endif
-
-                        <x-primary-button>{{ __('Link suspect') }}</x-primary-button>
-                    </form>
-
-                    <form method="POST" action="{{ route('cases.suspects.store_new', $case) }}" class="space-y-4 rounded-lg border border-line bg-canvas p-4">
-                        @csrf
-
-                        <h5 class="font-semibold text-ink">{{ __('Create and link a suspect') }}</h5>
-
-                        <div>
-                            <x-input-label for="new_suspect_full_name" :value="__('Full name')" />
-                            <x-text-input id="new_suspect_full_name" name="full_name" type="text" class="mt-1 block w-full" :value="old('full_name')" required />
-                            <x-input-error :messages="$errors->get('full_name')" class="mt-2" />
-                        </div>
-
-                        <div class="grid gap-4 sm:grid-cols-2">
-                            <div>
-                                <x-input-label for="new_suspect_alias" :value="__('Alias')" />
-                                <x-text-input id="new_suspect_alias" name="alias" type="text" class="mt-1 block w-full" :value="old('alias')" />
-                            </div>
-                            <div>
-                                <x-input-label for="new_suspect_date_of_birth" :value="__('Date of birth')" />
-                                <x-text-input id="new_suspect_date_of_birth" name="date_of_birth" type="date" class="mt-1 block w-full" :value="old('date_of_birth')" />
-                            </div>
-                        </div>
-
-                        <div>
-                            <x-input-label for="new_suspect_notes" :value="__('Notes')" />
-                            <x-textarea-input id="new_suspect_notes" name="notes" rows="2">{{ old('notes') }}</x-textarea-input>
-                        </div>
-
-                        <div>
-                            <x-input-label for="new_suspect_status" :value="__('Status')" />
-                            <x-select-input id="new_suspect_status" name="status" required>
-                                @foreach (\App\Enums\SuspectCaseStatus::cases() as $statusOption)
-                                    <option value="{{ $statusOption->value }}" @selected(old('status', \App\Enums\SuspectCaseStatus::Identified->value) === $statusOption->value)>{{ \Illuminate\Support\Str::headline($statusOption->value) }}</option>
-                                @endforeach
-                            </x-select-input>
-                        </div>
-
-                        <x-primary-button>{{ __('Create and link suspect') }}</x-primary-button>
-                    </form>
+                    </details>
                 </div>
             @endcan
         </x-card>
@@ -368,93 +453,173 @@
             @if ($case->victims->isEmpty())
                 <x-empty-state :title="__('No victims are linked to this case.')" icon="victim" />
             @else
-                <div class="space-y-3">
+                <div class="grid gap-4 md:grid-cols-2">
                     @foreach ($case->victims as $victim)
-                        <div class="rounded-lg border border-line bg-canvas p-4">
-                            <div class="flex flex-wrap items-start justify-between gap-3">
-                                <a href="{{ route('victims.show', $victim) }}" class="font-semibold text-brand transition hover:text-brand-dark">{{ $victim->full_name }}</a>
-
-                                @if (filled($victim->pivot->notes))
-                                    <p class="max-w-xl whitespace-pre-line text-sm text-muted">{{ $victim->pivot->notes }}</p>
-                                @endif
+                        <article class="flex h-full flex-col rounded-xl border border-line bg-canvas p-5 shadow-card">
+                            <div class="flex items-start gap-4">
+                                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+                                    <x-icon name="victim" class="h-5 w-5" />
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    <a href="{{ route('victims.show', $victim) }}" class="text-base font-semibold leading-tight text-brand transition hover:text-brand-dark">{{ $victim->full_name }}</a>
+                                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                                        <span class="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand">{{ __('Victim') }}</span>
+                                    </div>
+                                </div>
                             </div>
 
+                            @if (filled($victim->date_of_birth) || filled($victim->gender) || filled($victim->phone) || filled($victim->address))
+                                <dl class="mt-5 grid gap-x-4 gap-y-3 border-t border-line pt-4 text-sm sm:grid-cols-2">
+                                    @if (filled($victim->date_of_birth))
+                                        <div class="min-w-0">
+                                            <dt class="text-xs font-medium uppercase tracking-wide text-muted">{{ __('Date of birth') }}</dt>
+                                            <dd class="mt-0.5 text-ink">{{ $victim->date_of_birth?->format('Y-m-d') }}</dd>
+                                        </div>
+                                    @endif
+                                    @if (filled($victim->gender))
+                                        <div class="min-w-0">
+                                            <dt class="text-xs font-medium uppercase tracking-wide text-muted">{{ __('Gender') }}</dt>
+                                            <dd class="mt-0.5 break-words text-ink">{{ $victim->gender }}</dd>
+                                        </div>
+                                    @endif
+                                    @if (filled($victim->phone))
+                                        <div class="min-w-0">
+                                            <dt class="text-xs font-medium uppercase tracking-wide text-muted">{{ __('Phone') }}</dt>
+                                            <dd class="mt-0.5 break-words text-ink">{{ $victim->phone }}</dd>
+                                        </div>
+                                    @endif
+                                    @if (filled($victim->address))
+                                        <div class="min-w-0 sm:col-span-2">
+                                            <dt class="text-xs font-medium uppercase tracking-wide text-muted">{{ __('Address') }}</dt>
+                                            <dd class="mt-0.5 break-words text-ink">{{ $victim->address }}</dd>
+                                        </div>
+                                    @endif
+                                </dl>
+                            @else
+                                <p class="mt-5 border-t border-line pt-4 text-sm text-muted">{{ __('No additional details recorded.') }}</p>
+                            @endif
+
+                            @if (filled($victim->pivot->notes))
+                                <div class="mt-4 rounded-lg border border-line bg-surface p-4">
+                                    <p class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted">
+                                        <x-icon name="clipboard" class="h-4 w-4" />
+                                        {{ __('Case notes') }}
+                                    </p>
+                                    <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink">{{ $victim->pivot->notes }}</p>
+                                </div>
+                            @endif
+
                             @can('managePeople', $case)
-                                <form method="POST" action="{{ route('cases.victims.update', [$case, $victim]) }}" class="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-[1fr_auto] sm:items-end">
+                                <form method="POST" action="{{ route('cases.victims.update', [$case, $victim]) }}" class="mt-4 grid gap-3 border-t border-line pt-4 sm:items-end lg:grid-cols-[minmax(0,1fr)_auto]">
                                     @csrf
                                     @method('PATCH')
 
                                     <div>
                                         <x-input-label for="victim_notes_{{ $loop->index }}" :value="__('Notes')" />
                                         <x-textarea-input id="victim_notes_{{ $loop->index }}" name="notes" rows="2">{{ old('notes', $victim->pivot->notes) }}</x-textarea-input>
+                                        <x-input-error :messages="$errors->get('notes')" class="mt-2" />
                                     </div>
-                                    <x-secondary-button>{{ __('Save') }}</x-secondary-button>
+                                    <x-secondary-button type="submit" class="justify-center">{{ __('Save') }}</x-secondary-button>
                                 </form>
                             @endcan
-                        </div>
+                        </article>
                     @endforeach
                 </div>
             @endif
 
             @can('managePeople', $case)
-                <div class="mt-6 grid gap-5 border-t border-line pt-6 xl:grid-cols-2">
-                    <form method="POST" action="{{ route('cases.victims.attach', $case) }}" class="space-y-4 rounded-lg border border-line bg-canvas p-4">
-                        @csrf
+                <div class="mt-6 grid gap-4 border-t border-line pt-6 lg:grid-cols-2">
+                    <details class="group overflow-hidden rounded-xl border border-line bg-canvas" @if ($errors->any()) open @endif>
+                        <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-4 transition hover:bg-surface [&::-webkit-details-marker]:hidden">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                                <x-icon name="plus" class="h-4 w-4" />
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-sm font-semibold text-ink">{{ __('Create New') }}</span>
+                                <span class="mt-0.5 block text-xs leading-relaxed text-muted">{{ __('Create a new victim and link them to this case.') }}</span>
+                            </span>
+                            <x-icon name="arrow-right" class="h-4 w-4 shrink-0 rotate-90 text-muted transition-transform duration-200 group-open:-rotate-90" />
+                        </summary>
 
-                        <h5 class="font-semibold text-ink">{{ __('Link an existing victim') }}</h5>
+                        <div class="border-t border-line bg-surface px-5 py-5">
+                            <form method="POST" action="{{ route('cases.victims.store_new', $case) }}" class="space-y-4">
+                                @csrf
 
-                        <div>
-                            <x-input-label for="victim_id" :value="__('Victim')" />
-                            <x-select-input id="victim_id" name="victim_id" required>
-                                <option value="">{{ __('Select a victim') }}</option>
-                                @foreach ($availableVictims as $availableVictim)
-                                    <option value="{{ $availableVictim->id }}" @selected(old('victim_id') == $availableVictim->id)>{{ $availableVictim->full_name }}</option>
-                                @endforeach
-                            </x-select-input>
-                            <x-input-error :messages="$errors->get('victim_id')" class="mt-2" />
+                                <h5 class="font-semibold text-ink">{{ __('Create and link a victim') }}</h5>
+
+                                <div>
+                                    <x-input-label for="new_victim_full_name" :value="__('Full name')" />
+                                    <x-text-input id="new_victim_full_name" name="full_name" type="text" class="mt-1 block w-full" :value="old('full_name')" required />
+                                    <x-input-error :messages="$errors->get('full_name')" class="mt-2" />
+                                </div>
+
+                                <div class="grid gap-4 sm:grid-cols-2">
+                                    <div>
+                                        <x-input-label for="new_victim_date_of_birth" :value="__('Date of birth')" />
+                                        <x-text-input id="new_victim_date_of_birth" name="date_of_birth" type="date" class="mt-1 block w-full" :value="old('date_of_birth')" />
+                                        <x-input-error :messages="$errors->get('date_of_birth')" class="mt-2" />
+                                    </div>
+                                    <div>
+                                        <x-input-label for="new_victim_phone" :value="__('Phone')" />
+                                        <x-text-input id="new_victim_phone" name="phone" type="text" class="mt-1 block w-full" :value="old('phone')" />
+                                        <x-input-error :messages="$errors->get('phone')" class="mt-2" />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <x-input-label for="new_victim_notes" :value="__('Notes')" />
+                                    <x-textarea-input id="new_victim_notes" name="notes" rows="2">{{ old('notes') }}</x-textarea-input>
+                                    <x-input-error :messages="$errors->get('notes')" class="mt-2" />
+                                </div>
+
+                                <x-primary-button>{{ __('Create and link victim') }}</x-primary-button>
+                            </form>
                         </div>
+                    </details>
 
-                        <div>
-                            <x-input-label for="attach_victim_notes" :value="__('Notes')" />
-                            <x-textarea-input id="attach_victim_notes" name="notes" rows="2">{{ old('notes') }}</x-textarea-input>
+                    <details class="group overflow-hidden rounded-xl border border-line bg-canvas" @if ($errors->any()) open @endif>
+                        <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-4 transition hover:bg-surface [&::-webkit-details-marker]:hidden">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                                <x-icon name="search" class="h-4 w-4" />
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-sm font-semibold text-ink">{{ __('Link Existing') }}</span>
+                                <span class="mt-0.5 block text-xs leading-relaxed text-muted">{{ __('Link a person already in the victim register to this case.') }}</span>
+                            </span>
+                            <x-icon name="arrow-right" class="h-4 w-4 shrink-0 rotate-90 text-muted transition-transform duration-200 group-open:-rotate-90" />
+                        </summary>
+
+                        <div class="border-t border-line bg-surface px-5 py-5">
+                            <form method="POST" action="{{ route('cases.victims.attach', $case) }}" class="space-y-4">
+                                @csrf
+
+                                <h5 class="font-semibold text-ink">{{ __('Link an existing victim') }}</h5>
+
+                                <div>
+                                    <x-input-label for="victim_id" :value="__('Victim')" />
+                                    <x-select-input id="victim_id" name="victim_id" required>
+                                        <option value="">{{ __('Select a victim') }}</option>
+                                        @foreach ($availableVictims as $availableVictim)
+                                            <option value="{{ $availableVictim->id }}" @selected(old('victim_id') == $availableVictim->id)>{{ $availableVictim->full_name }}</option>
+                                        @endforeach
+                                    </x-select-input>
+                                    <x-input-error :messages="$errors->get('victim_id')" class="mt-2" />
+                                </div>
+
+                                <div>
+                                    <x-input-label for="attach_victim_notes" :value="__('Notes')" />
+                                    <x-textarea-input id="attach_victim_notes" name="notes" rows="2">{{ old('notes') }}</x-textarea-input>
+                                    <x-input-error :messages="$errors->get('notes')" class="mt-2" />
+                                </div>
+
+                                @if ($availableVictims->isEmpty())
+                                    <p class="text-sm text-muted">{{ __('No linkable victims are available.') }}</p>
+                                @endif
+
+                                <x-primary-button>{{ __('Link victim') }}</x-primary-button>
+                            </form>
                         </div>
-
-                        @if ($availableVictims->isEmpty())
-                            <p class="text-sm text-muted">{{ __('No linkable victims are available.') }}</p>
-                        @endif
-
-                        <x-primary-button>{{ __('Link victim') }}</x-primary-button>
-                    </form>
-
-                    <form method="POST" action="{{ route('cases.victims.store_new', $case) }}" class="space-y-4 rounded-lg border border-line bg-canvas p-4">
-                        @csrf
-
-                        <h5 class="font-semibold text-ink">{{ __('Create and link a victim') }}</h5>
-
-                        <div>
-                            <x-input-label for="new_victim_full_name" :value="__('Full name')" />
-                            <x-text-input id="new_victim_full_name" name="full_name" type="text" class="mt-1 block w-full" :value="old('full_name')" required />
-                            <x-input-error :messages="$errors->get('full_name')" class="mt-2" />
-                        </div>
-
-                        <div class="grid gap-4 sm:grid-cols-2">
-                            <div>
-                                <x-input-label for="new_victim_date_of_birth" :value="__('Date of birth')" />
-                                <x-text-input id="new_victim_date_of_birth" name="date_of_birth" type="date" class="mt-1 block w-full" :value="old('date_of_birth')" />
-                            </div>
-                            <div>
-                                <x-input-label for="new_victim_phone" :value="__('Phone')" />
-                                <x-text-input id="new_victim_phone" name="phone" type="text" class="mt-1 block w-full" :value="old('phone')" />
-                            </div>
-                        </div>
-
-                        <div>
-                            <x-input-label for="new_victim_notes" :value="__('Notes')" />
-                            <x-textarea-input id="new_victim_notes" name="notes" rows="2">{{ old('notes') }}</x-textarea-input>
-                        </div>
-
-                        <x-primary-button>{{ __('Create and link victim') }}</x-primary-button>
-                    </form>
+                    </details>
                 </div>
             @endcan
         </x-card>
@@ -482,7 +647,7 @@
                             <th scope="col" class="px-5 py-3 font-semibold">{{ __('Type') }}</th>
                             <th scope="col" class="px-5 py-3 font-semibold">{{ __('Collected') }}</th>
                             <th scope="col" class="px-5 py-3 font-semibold">{{ __('Status') }}</th>
-                            <th scope="col" class="px-5 py-3 font-semibold">{{ __('Storage location') }}</th>
+                            <th scope="col" class="px-5 py-3 font-semibold">{{ __('Evidence storage location') }}</th>
                             <th scope="col" class="px-5 py-3 font-semibold">{{ __('Actions') }}</th>
                         </tr>
                     </x-slot>

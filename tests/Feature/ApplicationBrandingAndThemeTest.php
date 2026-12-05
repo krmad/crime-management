@@ -93,17 +93,17 @@ test('the authenticated shell is hidden when printing', function () {
         ->toContain('print:pl-0');
 });
 
-test('status colors use darker light-mode ink tokens', function () {
+test('status colors use readable light-mode ink tokens and preserve dark mode', function () {
     $css = file_get_contents(resource_path('css/app.css'));
     $badge = file_get_contents(resource_path('views/components/status-badge.blade.php'));
 
     expect($css)
-        ->toContain('--color-brand-ink: #1F6FA8;')
+        ->toContain('--color-brand-ink: #263445;')
         ->toContain('--color-success-ink: #1E6B46;')
         ->toContain('--color-warning-ink: #7A4E12;')
         ->toContain('--color-danger-ink: #9B2226;')
         ->toContain('--color-violet-ink: #4C3AA8;')
-        ->toContain('.dark .text-brand');
+        ->toContain('--color-brand-ink: #1F6FA8;');
 
     expect($badge)
         ->toContain('text-brand-ink dark:text-brand')

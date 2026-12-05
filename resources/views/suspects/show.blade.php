@@ -52,6 +52,7 @@
                     <x-slot name="head">
                         <tr>
                             <th scope="col" class="px-5 py-3 font-semibold">{{ __('Case') }}</th>
+                            <th scope="col" class="px-5 py-3 font-semibold">{{ __('Incident location') }}</th>
                             <th scope="col" class="px-5 py-3 font-semibold">{{ __('Status') }}</th>
                             <th scope="col" class="px-5 py-3 font-semibold">{{ __('Suspect status') }}</th>
                             <th scope="col" class="px-5 py-3 font-semibold">{{ __('Notes') }}</th>
@@ -63,6 +64,7 @@
                             <td class="px-5 py-4 font-semibold text-brand">
                                 <a href="{{ route('cases.show', $case) }}" class="hover:underline">{{ $case->title }}</a>
                             </td>
+                            <td class="px-5 py-4 text-muted">{{ $case->location }}</td>
                             <td class="whitespace-nowrap px-5 py-4">
                                 <x-status-badge :status="$case->status->value" />
                             </td>

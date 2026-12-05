@@ -33,7 +33,7 @@ class EvidenceController extends Controller
 
         $evidence = Evidence::visibleTo($request->user())
             ->with([
-                'case:id,title,status,created_by,investigator_id',
+                'case:id,title,status,created_by,investigator_id,location',
                 'collector:id,name',
             ])
             ->when($search !== '', fn ($query) => $query->where(fn ($searchQuery) => $searchQuery
@@ -87,7 +87,7 @@ class EvidenceController extends Controller
         Gate::authorize('view', $evidence);
 
         $evidence->load([
-            'case:id,title,status,created_by,investigator_id',
+            'case:id,title,status,created_by,investigator_id,location',
             'collector:id,name',
             'custodyLogs.transferredBy:id,name',
             'custodyLogs.receivedBy:id,name',

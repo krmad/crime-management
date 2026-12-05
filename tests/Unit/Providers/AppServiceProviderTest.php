@@ -16,6 +16,7 @@ test('manage-users grants administrators only', function (?UserRole $role, bool 
     'administrator' => [UserRole::Administrator, true],
     'investigator' => [UserRole::Investigator, false],
     'police officer' => [UserRole::PoliceOfficer, false],
+    'judge' => [UserRole::Judge, false],
     'no role' => [null, false],
 ]);
 
@@ -28,6 +29,7 @@ test('open-cases grants administrators and police officers', function (?UserRole
     'administrator' => [UserRole::Administrator, true],
     'investigator' => [UserRole::Investigator, false],
     'police officer' => [UserRole::PoliceOfficer, true],
+    'judge' => [UserRole::Judge, false],
     'no role' => [null, false],
 ]);
 
@@ -40,6 +42,7 @@ test('view-all-cases grants administrators only', function (?UserRole $role, boo
     'administrator' => [UserRole::Administrator, true],
     'investigator' => [UserRole::Investigator, false],
     'police officer' => [UserRole::PoliceOfficer, false],
+    'judge' => [UserRole::Judge, false],
     'no role' => [null, false],
 ]);
 
@@ -52,6 +55,7 @@ test('investigate-cases grants administrators and investigators', function (?Use
     'administrator' => [UserRole::Administrator, true],
     'investigator' => [UserRole::Investigator, true],
     'police officer' => [UserRole::PoliceOfficer, false],
+    'judge' => [UserRole::Judge, false],
     'no role' => [null, false],
 ]);
 
@@ -64,6 +68,7 @@ test('record-judgment grants administrators only', function (?UserRole $role, bo
     'administrator' => [UserRole::Administrator, true],
     'investigator' => [UserRole::Investigator, false],
     'police officer' => [UserRole::PoliceOfficer, false],
+    'judge' => [UserRole::Judge, false],
     'no role' => [null, false],
 ]);
 
@@ -76,6 +81,7 @@ test('close-cases grants administrators only', function (?UserRole $role, bool $
     'administrator' => [UserRole::Administrator, true],
     'investigator' => [UserRole::Investigator, false],
     'police officer' => [UserRole::PoliceOfficer, false],
+    'judge' => [UserRole::Judge, false],
     'no role' => [null, false],
 ]);
 
@@ -88,5 +94,6 @@ test('assign-cases grants administrators only', function (?UserRole $role, bool 
     'administrator' => [UserRole::Administrator, true],
     'investigator' => [UserRole::Investigator, false],
     'police officer' => [UserRole::PoliceOfficer, false],
+    'judge' => [UserRole::Judge, false],
     'no role' => [null, false],
 ]);

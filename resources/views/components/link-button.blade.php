@@ -2,7 +2,7 @@
 
 @php
     $tones = [
-        'primary' => 'bg-brand text-slate-950 hover:bg-brand/90 focus:ring-brand',
+        'primary' => 'bg-brand text-ink hover:bg-brand/90 focus:ring-brand dark:text-slate-950',
         'secondary' => 'border border-line bg-surface text-ink hover:bg-canvas focus:ring-brand',
         'danger' => 'bg-danger text-white hover:bg-danger/90 focus:ring-danger dark:text-slate-950',
     ];
