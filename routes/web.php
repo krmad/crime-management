@@ -7,6 +7,7 @@ use App\Http\Controllers\CommunityTipController;
 use App\Http\Controllers\CrimeCaseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EvidenceController;
+use App\Http\Controllers\GunshotSensorController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\OfficerProfileController;
 use App\Http\Controllers\PreventionAnalysisController;
@@ -77,6 +78,13 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/threshold-alerts', [ThresholdAlertController::class, 'index'])->name('threshold-alerts.index');
     Route::patch('/threshold-alerts/{thresholdAlert}', [ThresholdAlertController::class, 'update'])->name('threshold-alerts.update');
+
+
+    Route::resource('gunshot-sensors', GunshotSensorController::class)
+        ->parameters(['gunshot-sensors' => 'gunshotSensor'])
+        ->except(['show']);
+    Route::patch('/gunshot-sensors/{gunshotSensor}/rotate-key', [GunshotSensorController::class, 'rotateKey'])->name('gunshot-sensors.rotate-key');
+    Route::patch('/gunshot-sensors/{gunshotSensor}/revoke', [GunshotSensorController::class, 'revoke'])->name('gunshot-sensors.revoke');
 
     Route::resource('suspects', SuspectController::class)->only(['index', 'create', 'store', 'edit', 'update', 'show']);
     Route::resource('victims', VictimController::class)->only(['index', 'create', 'store', 'edit', 'update', 'show']);

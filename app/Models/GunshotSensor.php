@@ -7,6 +7,8 @@ use App\Enums\GunshotSensorStatus;
 use Database\Factories\GunshotSensorFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -89,6 +91,20 @@ class GunshotSensor extends Model
     public function isActive(): bool
     {
         return $this->status === GunshotSensorStatus::Active;
+    }
+
+    public function isOffline(): bool
+    {
+        $window = (int) config('gunshot.sensor_offline_after_seconds');
+
+        return $this->last_heartbeat_at === null
+            || $this->last_heartbeat_at->lt(now()->utc()->subSeconds($window));
+    }
+
+    #[Scope]
+    protected function active(Builder $query): void
+    {
+        $query->where('status', GunshotSensorStatus::Active->value);
     }
 
     public function verifyApiKey(string $plaintext): bool
