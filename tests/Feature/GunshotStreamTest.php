@@ -83,3 +83,35 @@ test('the stream enforces the per-user concurrent stream cap', function () {
 
     expect((int) Cache::get($cacheKey))->toBe(2);
 });
+
+test('the stream counter survives beyond the lifetime cap', function () {
+    $officer = gunshotStreamUser(UserRole::PoliceOfficer);
+    $cacheKey = 'gunshot-streams:'.$officer->getKey();
+
+    $response = $this->actingAs($officer)->get(route('gunshots.stream'));
+
+    $response->assertOk();
+    $response->streamedContent();
+
+    expect(Cache::get($cacheKey))->toBe(0);
+
+    $this->travel(2)->seconds();
+
+    expect(Cache::get($cacheKey))->toBe(0);
+});
+
+test('a stale counter from a dead stream expires and is released without going negative', function () {
+    $officer = gunshotStreamUser(UserRole::PoliceOfficer);
+    $cacheKey = 'gunshot-streams:'.$officer->getKey();
+
+    Cache::put($cacheKey, 2, now()->addSecond());
+
+    $this->travel(2)->seconds();
+
+    $response = $this->actingAs($officer)->get(route('gunshots.stream'));
+
+    $response->assertOk();
+    $response->streamedContent();
+
+    expect(Cache::get($cacheKey))->toBe(0);
+});
