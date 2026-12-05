@@ -3,18 +3,30 @@
 use App\Http\Controllers\CaseLocationController;
 use App\Http\Controllers\CaseSuspectController;
 use App\Http\Controllers\CaseVictimController;
+use App\Http\Controllers\CommunityTipController;
 use App\Http\Controllers\CrimeCaseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EvidenceController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\OfficerProfileController;
+use App\Http\Controllers\PreventionAnalysisController;
+use App\Http\Controllers\PreventionCampaignController;
+use App\Http\Controllers\PreventionThresholdController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\SuspectController;
+use App\Http\Controllers\ThresholdAlertController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VictimController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DashboardController::class, 'index'])->middleware('auth')->name('dashboard');
+
+Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
+
+Route::get('/tips/new', [CommunityTipController::class, 'create'])->name('tips.create');
+Route::post('/tips', [CommunityTipController::class, 'store'])->middleware('throttle:community-tips')->name('tips.store');
+Route::get('/tips/submitted', [CommunityTipController::class, 'created'])->name('tips.created');
 
 Route::middleware('auth')->group(function () {
     Route::get('/cases', [CrimeCaseController::class, 'index'])->name('cases.index');
@@ -49,6 +61,22 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/reports', [ReportsController::class, 'index'])->name('reports.index');
     Route::get('/reports/export', [ReportsController::class, 'export'])->name('reports.export');
+
+    Route::get('/prevention', [PreventionAnalysisController::class, 'hotspots'])->name('prevention.hotspots');
+    Route::get('/prevention/trends', [PreventionAnalysisController::class, 'trends'])->name('prevention.trends');
+    Route::get('/prevention/patrols', [PreventionAnalysisController::class, 'patrols'])->name('prevention.patrols');
+
+    Route::get('/tips', [CommunityTipController::class, 'index'])->name('tips.index');
+    Route::get('/tips/{communityTip}', [CommunityTipController::class, 'show'])->name('tips.show');
+    Route::patch('/tips/{communityTip}/status', [CommunityTipController::class, 'updateStatus'])->name('tips.update-status');
+
+    Route::resource('campaigns', PreventionCampaignController::class);
+
+    Route::resource('thresholds', PreventionThresholdController::class)
+        ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy']);
+
+    Route::get('/threshold-alerts', [ThresholdAlertController::class, 'index'])->name('threshold-alerts.index');
+    Route::patch('/threshold-alerts/{thresholdAlert}', [ThresholdAlertController::class, 'update'])->name('threshold-alerts.update');
 
     Route::resource('suspects', SuspectController::class)->only(['index', 'create', 'store', 'edit', 'update', 'show']);
     Route::resource('victims', VictimController::class)->only(['index', 'create', 'store', 'edit', 'update', 'show']);

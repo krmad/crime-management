@@ -113,6 +113,16 @@ Then run:
 php artisan migrate --seed
 ```
 
+## Crime prevention scheduler
+
+The `prevention:check-thresholds` command is registered in `routes/console.php` and runs hourly. Threshold alerts are only evaluated while a scheduler process is running:
+
+```bash
+php artisan schedule:work
+```
+
+In production, configure the standard Laravel scheduler cron entry or a long-running process manager so this command executes continuously.
+
 ## Roles and permissions
 
 Roles are defined in `app/Enums/UserRole.php` and enforced through Gates in `app/Providers/AppServiceProvider.php` and policies in `app/Policies/`. Judge accounts are available for users who should not have case, evidence, people-management, or administrator permissions.

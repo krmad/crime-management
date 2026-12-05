@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\AreaNormalizer;
 use App\Enums\CaseStatus;
 use App\Enums\UserRole;
 use App\Models\CrimeCase;
@@ -22,6 +23,14 @@ class CrimeCaseFactory extends Factory
      */
     public function definition(): array
     {
+        $location = fake()->randomElement([
+            'Downtown District',
+            'North Harbor',
+            'Westside Avenue',
+            'Central Business District',
+            'Eastside Park',
+        ]);
+
         return [
             'title' => fake()->randomElement([
                 'Warehouse Burglary on Harbor Road',
@@ -37,13 +46,8 @@ class CrimeCaseFactory extends Factory
                 'Fraud',
                 'Vandalism',
             ]),
-            'location' => fake()->randomElement([
-                'Downtown District',
-                'North Harbor',
-                'Westside Avenue',
-                'Central Business District',
-                'Eastside Park',
-            ]),
+            'location' => $location,
+            'area_key' => AreaNormalizer::normalize($location),
             'latitude' => null,
             'longitude' => null,
             'description' => fake()->randomElement([

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\AreaNormalizer;
 use App\Enums\CaseStatus;
 use Database\Factories\CrimeCaseFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'title',
     'crime_type',
     'location',
+    'area_key',
     'latitude',
     'longitude',
     'description',
@@ -64,6 +66,11 @@ class CrimeCase extends Model
     protected function withCoordinates(Builder $query): void
     {
         $query->whereNotNull('latitude')->whereNotNull('longitude');
+    }
+
+    public static function areaKey(?string $location): ?string
+    {
+        return AreaNormalizer::normalize($location);
     }
 
     public function creator(): BelongsTo

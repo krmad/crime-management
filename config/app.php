@@ -62,12 +62,13 @@ return [
     |--------------------------------------------------------------------------
     |
     | Here you may specify the default timezone for your application, which
-    | will be used by the PHP date and date-time functions. The timezone
-    | is set to "UTC" by default as it is suitable for most use cases.
+    | will be used by the PHP date and date-time functions. Crime prevention
+    | analytics bucket stored timestamps by hour and weekday, so this must
+    | remain "UTC" (see App\PreventionAnalytics).
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'UTC'),
 
     /*
     |--------------------------------------------------------------------------
@@ -81,6 +82,12 @@ return [
     */
 
     'locale' => env('APP_LOCALE', 'en'),
+
+    'available_locales' => [
+        'en' => 'English',
+        'am' => 'Amharic',
+        'om' => 'Afaan Oromoo',
+    ],
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
