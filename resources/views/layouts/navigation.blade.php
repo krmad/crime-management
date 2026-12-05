@@ -75,6 +75,24 @@
                         {{ __('Reports') }}
                     </x-nav-link>
                 @endcan
+
+                @can('view-gunshot-alerts')
+                    @php($unacknowledgedGunshotAlerts = App\Models\GunshotAlert::query()->where('is_primary', true)->where('low_confidence', false)->where('status', App\Enums\GunshotAlertStatus::New->value)->count())
+                    <x-nav-link :href="route('gunshots.index')" :active="request()->routeIs('gunshots.*')" icon="alert" @click="sidebarOpen = false">
+                        <span class="flex min-w-0 flex-1 items-center justify-between gap-2">
+                            <span class="truncate">{{ __('Gunshot Alerts') }}</span>
+                            @if ($unacknowledgedGunshotAlerts > 0)
+                                <span class="inline-flex min-w-5 items-center justify-center rounded-full bg-danger px-1.5 py-0.5 text-[11px] font-semibold text-white dark:text-slate-950">{{ $unacknowledgedGunshotAlerts }}</span>
+                            @endif
+                        </span>
+                    </x-nav-link>
+                @endcan
+
+                @can('manage-gunshot-sensors')
+                    <x-nav-link :href="route('gunshot-sensors.index')" :active="request()->routeIs('gunshot-sensors.*')" icon="radio" @click="sidebarOpen = false">
+                        {{ __('Gunshot Sensors') }}
+                    </x-nav-link>
+                @endcan
             </div>
 
             @can('view-prevention')

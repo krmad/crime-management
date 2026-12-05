@@ -9,6 +9,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\GunshotAlertController;
 use App\Http\Controllers\GunshotSensorController;
+use App\Http\Controllers\GunshotStreamController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\OfficerProfileController;
 use App\Http\Controllers\PreventionAnalysisController;
@@ -80,6 +81,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/threshold-alerts', [ThresholdAlertController::class, 'index'])->name('threshold-alerts.index');
     Route::patch('/threshold-alerts/{thresholdAlert}', [ThresholdAlertController::class, 'update'])->name('threshold-alerts.update');
 
+    Route::get('/gunshots/stream', GunshotStreamController::class)->name('gunshots.stream');
     Route::get('/gunshots/history', [GunshotAlertController::class, 'history'])->name('gunshots.history');
     Route::get('/gunshots', [GunshotAlertController::class, 'index'])->name('gunshots.index');
     Route::post('/gunshots/test-alert', [GunshotAlertController::class, 'sendTestAlert'])->name('gunshots.test-alert');
