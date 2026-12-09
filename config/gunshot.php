@@ -14,4 +14,6 @@ return [
     'stream_role_check_seconds' => (int) env('GUNSHOT_STREAM_ROLE_CHECK_SECONDS', 30),
     'stream_max_per_user' => (int) env('GUNSHOT_STREAM_MAX_PER_USER', 2),
     'stream_retry_ms' => (int) env('GUNSHOT_STREAM_RETRY_MS', 3000),
+    'stream_lease_ttl_seconds' => (int) env('GUNSHOT_STREAM_LEASE_TTL_SECONDS', 30),
+    'stream_lease_refresh_seconds' => (int) env('GUNSHOT_STREAM_LEASE_REFRESH_SECONDS', 10),
 ];

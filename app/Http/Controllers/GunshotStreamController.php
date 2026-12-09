@@ -5,17 +5,19 @@ namespace App\Http\Controllers;
 use App\GunshotAlertPresenter;
 use App\Models\GunshotAlert;
 use App\Models\User;
-use Illuminate\Contracts\Cache\LockTimeoutException;
+use App\Support\GunshotStreamLeases;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class GunshotStreamController extends Controller
 {
-    public function __invoke(Request $request, GunshotAlertPresenter $presenter): StreamedResponse
-    {
+    public function __invoke(
+        Request $request,
+        GunshotAlertPresenter $presenter,
+        GunshotStreamLeases $leases,
+    ): StreamedResponse {
         Gate::authorize('viewAny', GunshotAlert::class);
 
         $user = $request->user();
@@ -26,10 +28,12 @@ class GunshotStreamController extends Controller
         $roleCheckSeconds = max(1, (int) config('gunshot.stream_role_check_seconds'));
         $maxStreams = max(1, (int) config('gunshot.stream_max_per_user'));
         $retryMs = max(0, (int) config('gunshot.stream_retry_ms'));
-        $cacheKey = sprintf('gunshot-streams:%d', $userId);
-        $counterTtlSeconds = max(60, $lifetime + 60);
+        $leaseTtlSeconds = max(5, (int) config('gunshot.stream_lease_ttl_seconds', 30));
+        $leaseRefreshSeconds = max(1, min((int) config('gunshot.stream_lease_refresh_seconds', 10), $leaseTtlSeconds - 1));
 
-        if (! $this->acquireStreamSlot($cacheKey, $maxStreams, $counterTtlSeconds)) {
+        $leaseId = $leases->acquire($userId, $maxStreams, $leaseTtlSeconds);
+
+        if ($leaseId === null) {
             abort(429, 'Too many concurrent gunshot alert streams.');
         }
 
@@ -42,15 +46,17 @@ class GunshotStreamController extends Controller
         return response()->stream(
             function () use (
                 $presenter,
+                $leases,
                 $userId,
+                $leaseId,
                 $lastEventId,
                 $lifetime,
                 $pollSeconds,
                 $heartbeatSeconds,
                 $roleCheckSeconds,
                 $retryMs,
-                $cacheKey,
-                $counterTtlSeconds,
+                $leaseTtlSeconds,
+                $leaseRefreshSeconds,
             ): void {
                 try {
                     ignore_user_abort(false);
@@ -85,6 +91,7 @@ class GunshotStreamController extends Controller
                     $startedAt = microtime(true);
                     $lastHeartbeatAt = microtime(true);
                     $lastRoleCheckAt = microtime(true);
+                    $lastLeaseRefreshAt = microtime(true);
 
                     while (true) {
                         if ($lifetime > 0 && (microtime(true) - $startedAt) >= $lifetime) {
@@ -93,6 +100,14 @@ class GunshotStreamController extends Controller
 
                         if (connection_aborted()) {
                             break;
+                        }
+
+                        if ((microtime(true) - $lastLeaseRefreshAt) >= $leaseRefreshSeconds) {
+                            if (! $leases->refresh($userId, $leaseId, $leaseTtlSeconds)) {
+                                break;
+                            }
+
+                            $lastLeaseRefreshAt = microtime(true);
                         }
 
                         if ((microtime(true) - $lastHeartbeatAt) >= $heartbeatSeconds) {
@@ -138,7 +153,7 @@ class GunshotStreamController extends Controller
                         usleep($pollSeconds * 1_000_000);
                     }
                 } finally {
-                    $this->releaseStreamSlot($cacheKey, $counterTtlSeconds);
+                    $leases->release($userId, $leaseId);
                 }
             },
             200,
@@ -149,42 +164,6 @@ class GunshotStreamController extends Controller
                 'Connection' => 'keep-alive',
             ],
         );
-    }
-
-    private function acquireStreamSlot(string $cacheKey, int $maxStreams, int $ttlSeconds): bool
-    {
-        try {
-            return (bool) Cache::lock($cacheKey.':lock', 5)->block(3, function () use ($cacheKey, $maxStreams, $ttlSeconds): bool {
-                $activeStreams = (int) Cache::get($cacheKey, 0);
-
-                if ($activeStreams >= $maxStreams) {
-                    return false;
-                }
-
-                Cache::put($cacheKey, $activeStreams + 1, now()->addSeconds($ttlSeconds));
-
-                return true;
-            });
-        } catch (LockTimeoutException) {
-            return false;
-        }
-    }
-
-    private function releaseStreamSlot(string $cacheKey, int $ttlSeconds): void
-    {
-        try {
-            Cache::lock($cacheKey.':lock', 5)->block(3, function () use ($cacheKey, $ttlSeconds): void {
-                $activeStreams = (int) Cache::get($cacheKey, 0);
-
-                if ($activeStreams <= 0) {
-                    return;
-                }
-
-                Cache::put($cacheKey, $activeStreams - 1, now()->addSeconds($ttlSeconds));
-            });
-        } catch (LockTimeoutException) {
-            return;
-        }
     }
 
     private function streamQuery(): Builder
