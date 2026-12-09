@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\AreaNormalizer;
 use App\Enums\CaseStatus;
 use App\Enums\CaseTitleType;
 use App\Enums\SuspectCaseStatus;
@@ -274,6 +275,7 @@ class CrimeCaseController extends Controller
                 'custom_crime_type' => $isCustom ? $validated['custom_crime_type'] : null,
                 'crime_category_id' => $validated['crime_category_id'],
                 'location' => $validated['location'],
+                'area_key' => AreaNormalizer::normalize($validated['location']),
                 'latitude' => $validated['latitude'] ?? null,
                 'longitude' => $validated['longitude'] ?? null,
                 'description' => $validated['description'],

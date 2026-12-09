@@ -34,7 +34,11 @@
                         <dd class="mt-1 text-sm text-ink">{{ $evidence->collector?->name ?? '—' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs font-semibold uppercase tracking-wide text-muted">{{ __('Storage location') }}</dt>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-muted">{{ __('Incident location') }}</dt>
+                        <dd class="mt-1 text-sm text-ink">{{ $evidence->case->location }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-muted">{{ __('Evidence storage location') }}</dt>
                         <dd class="mt-1 text-sm text-ink">{{ $evidence->storage_location ?: '—' }}</dd>
                     </div>
                     <div class="sm:col-span-2">
@@ -76,7 +80,7 @@
 
                     <div>
                         <x-input-label for="attachment" :value="__('File')" />
-                        <input id="attachment" name="attachment" type="file" class="mt-1 block w-full text-sm text-muted file:me-3 file:rounded-lg file:border-0 file:bg-brand file:px-4 file:py-2 file:text-sm file:font-semibold file:text-slate-950 hover:file:bg-brand/90" required />
+                        <input id="attachment" name="attachment" type="file" class="mt-1 block w-full text-sm text-muted file:me-3 file:rounded-lg file:border-0 file:bg-brand file:px-4 file:py-2 file:text-sm file:font-semibold file:text-ink hover:file:bg-brand/90 dark:file:text-slate-950" required />
                         <p class="mt-1 text-xs text-muted">{{ __('Allowed: PDF, Word, text, CSV, JPG, PNG, WebP. Maximum 20 MB.') }}</p>
                         <x-input-error :messages="$errors->get('attachment')" class="mt-2" />
                     </div>
@@ -112,7 +116,7 @@
                     </div>
 
                     <div>
-                        <x-input-label for="to_location" :value="__('To location')" />
+                        <x-input-label for="to_location" :value="__('To storage location')" />
                         <x-text-input id="to_location" name="to_location" type="text" class="mt-1 block w-full" :value="old('to_location')" required />
                         <x-input-error :messages="$errors->get('to_location')" class="mt-2" />
                     </div>
@@ -187,7 +191,10 @@
                                 </div>
                                 <p class="text-sm text-muted">{{ $log->transferredBy?->name ?? '—' }} @if ($log->receivedBy) &rarr; {{ $log->receivedBy->name }} @endif</p>
                             </div>
-                            <p class="mt-2 rounded-lg bg-canvas px-3 py-2 text-xs text-muted">{{ $log->from_location ?: '—' }} @if ($log->to_location) &rarr; {{ $log->to_location }} @endif</p>
+                            <div class="mt-2 rounded-lg bg-canvas px-3 py-2">
+                                <p class="text-[10px] font-semibold uppercase tracking-wide text-muted">{{ __('Storage transfer') }}</p>
+                                <p class="mt-0.5 text-xs text-ink">{{ $log->from_location ?: '—' }} @if ($log->to_location) &rarr; {{ $log->to_location }} @endif</p>
+                            </div>
                             @if (filled($log->notes))
                                 <p class="mt-2 whitespace-pre-line text-sm text-ink">{{ $log->notes }}</p>
                             @endif

@@ -189,6 +189,7 @@ test('dashboard logout control signs out every role', function (UserRole $role) 
     UserRole::Administrator,
     UserRole::PoliceOfficer,
     UserRole::Investigator,
+    UserRole::Judge,
 ]);
 
 test('management navigation links are visible only to administrators', function (UserRole $role, bool $expected) {
@@ -211,6 +212,7 @@ test('management navigation links are visible only to administrators', function 
     'administrator' => [UserRole::Administrator, true],
     'police officer' => [UserRole::PoliceOfficer, false],
     'investigator' => [UserRole::Investigator, false],
+    'judge' => [UserRole::Judge, false],
 ]);
 
 test('case creation link follows case creation authorization', function (UserRole $role, bool $expected) {
@@ -231,6 +233,7 @@ test('case creation link follows case creation authorization', function (UserRol
     'administrator' => [UserRole::Administrator, true],
     'police officer' => [UserRole::PoliceOfficer, true],
     'investigator' => [UserRole::Investigator, false],
+    'judge' => [UserRole::Judge, false],
 ]);
 
 test('guests are redirected to login from the dashboard', function () {
@@ -238,6 +241,128 @@ test('guests are redirected to login from the dashboard', function () {
         ->assertRedirect(route('login'));
 
     $this->assertGuest();
+});
+
+test('judge can log in and refresh the dashboard without case permissions', function () {
+    $judge = dashboardTestUser(UserRole::Judge);
+    $officer = dashboardTestUser(UserRole::PoliceOfficer);
+    CrimeCase::factory()->withCreator($officer)->create(['title' => 'Judge Hidden Case']);
+
+    $this->post(route('login'), [
+        'email' => $judge->email,
+        'password' => 'password',
+    ])->assertRedirect(route('dashboard'));
+
+    $this->assertAuthenticatedAs($judge);
+
+    $response = $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertViewIs('dashboard')
+        ->assertSee('Judge access')
+        ->assertSee('No cases are available to your role yet.')
+        ->assertDontSee('Judge Hidden Case')
+        ->assertDontSee('User Management')
+        ->assertDontSee(route('cases.create'), false);
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertViewIs('dashboard');
+
+    expect(dashboardStatistics($response))->toBe([
+        'Total Cases' => 0,
+        'Open Cases' => 0,
+        'Under Investigation' => 0,
+        'Judgment Recorded' => 0,
+        'Closed Cases' => 0,
+    ]);
+});
+
+test('judge cannot access administrator-only routes', function () {
+    $judge = dashboardTestUser(UserRole::Judge);
+    $officer = dashboardTestUser(UserRole::PoliceOfficer);
+    $investigator = dashboardTestUser(UserRole::Investigator);
+    $case = CrimeCase::factory()->withCreator($officer)->create();
+
+    $this->actingAs($judge)->get(route('users.index'))->assertForbidden();
+    $this->actingAs($judge)->get(route('officers.index'))->assertForbidden();
+    $this->actingAs($judge)->patch(route('users.update', $officer), [
+        'name' => $officer->name,
+        'email' => $officer->email,
+        'role' => UserRole::Administrator->value,
+    ])->assertForbidden();
+    $this->actingAs($judge)->patch(route('cases.assign', $case), [
+        'investigator_id' => $investigator->id,
+    ])->assertForbidden();
+    $this->actingAs($judge)->patch(route('cases.update_investigation', $case), [
+        'investigation_notes' => 'Judge must not investigate.',
+    ])->assertForbidden();
+    $this->actingAs($judge)->patch(route('cases.record_judgment', $case), [
+        'judgment_notes' => 'Judge must not record judgment yet.',
+    ])->assertForbidden();
+    $this->actingAs($judge)->patch(route('cases.close', $case), [
+        'judgment_notes' => 'Judge must not close cases.',
+    ])->assertForbidden();
+});
+
+test('investigation activity includes only investigative cases visible to the role', function () {
+    $officer = dashboardTestUser(UserRole::PoliceOfficer);
+    $otherOfficer = dashboardTestUser(UserRole::PoliceOfficer);
+    $investigator = dashboardTestUser(UserRole::Investigator);
+
+    $visibleInvestigation = CrimeCase::factory()->withCreator($officer)->assignedTo($investigator)->create(['title' => 'Visible Investigation']);
+    $hiddenInvestigation = CrimeCase::factory()->withCreator($otherOfficer)->assignedTo($investigator)->create(['title' => 'Hidden Investigation']);
+    $visibleOpen = CrimeCase::factory()->withCreator($officer)->create(['title' => 'Visible Open Case']);
+
+    $response = $this->actingAs($officer)->get(route('dashboard'));
+
+    $response->assertOk()
+        ->assertSee($visibleInvestigation->location);
+
+    expect($response->viewData('investigationActivity')->pluck('id')->all())
+        ->toBe([$visibleInvestigation->id])
+        ->not->toContain($hiddenInvestigation->id)
+        ->not->toContain($visibleOpen->id);
+});
+
+test('crime mix monthly volume and assignment totals use only visible cases', function () {
+    $this->travelTo('2026-11-15 12:00:00');
+
+    $officer = dashboardTestUser(UserRole::PoliceOfficer);
+    $otherOfficer = dashboardTestUser(UserRole::PoliceOfficer);
+    $investigator = dashboardTestUser(UserRole::Investigator);
+
+    CrimeCase::factory()->withCreator($officer)->create(['crime_type' => 'Burglary']);
+    CrimeCase::factory()->withCreator($officer)->create(['crime_type' => 'Burglary', 'created_at' => now()->subMonth()]);
+    CrimeCase::factory()->withCreator($officer)->create(['crime_type' => 'Fraud']);
+    CrimeCase::factory()->withCreator($officer)->assignedTo($investigator)->create(['crime_type' => 'Fraud']);
+    CrimeCase::factory()->withCreator($otherOfficer)->create(['crime_type' => 'Assault']);
+
+    $response = $this->actingAs($officer)->get(route('dashboard'));
+
+    $response->assertOk();
+
+    expect($response->viewData('crimeTypeMix'))->toBe([
+        ['label' => 'Burglary', 'total' => 2],
+        ['label' => 'Fraud', 'total' => 2],
+    ]);
+
+    $monthlyVolume = $response->viewData('monthlyVolume');
+
+    expect($monthlyVolume)->toHaveCount(6);
+    expect($monthlyVolume[4])->toBe(['month' => '2026-10', 'label' => 'Oct', 'total' => 1]);
+    expect($monthlyVolume[5])->toBe(['month' => '2026-11', 'label' => 'Nov', 'total' => 3]);
+    expect($response->viewData('assignedCases'))->toBe(1);
+    expect($response->viewData('unassignedCases'))->toBe(3);
+});
+
+test('dashboard uses polished operational language in menus and headings', function () {
+    $officer = dashboardTestUser(UserRole::PoliceOfficer);
+
+    $this->actingAs($officer)->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('Case priorities')
+        ->assertSee('View case register')
+        ->assertSee('Welcome, '.$officer->name);
 });
 
 test('dashboard map uses only visible mapped cases and caps rendered markers', function () {

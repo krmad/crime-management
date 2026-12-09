@@ -44,7 +44,7 @@
                         </div>
 
                         <div>
-                            <x-input-label for="storage_location" :value="__('Storage location')" />
+                            <x-input-label for="storage_location" :value="__('Evidence storage location')" />
                             <x-text-input id="storage_location" name="storage_location" type="text" class="mt-1 block w-full" :value="old('storage_location', $evidence->storage_location)" required />
                             <x-input-error :messages="$errors->get('storage_location')" class="mt-2" />
                         </div>

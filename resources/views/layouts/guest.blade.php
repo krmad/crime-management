@@ -14,39 +14,36 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased">
-        <div class="min-h-screen bg-canvas lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <div class="relative hidden overflow-hidden bg-brand-dark p-12 text-white dark:bg-surface dark:text-ink lg:flex lg:flex-col lg:justify-between">
-                <div class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-brand/40 blur-3xl dark:bg-brand/20"></div>
-                <div class="pointer-events-none absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-brand-soft/10 blur-3xl dark:bg-brand/10"></div>
+        <div class="relative flex min-h-screen flex-col overflow-hidden bg-canvas">
+            <div class="pointer-events-none absolute inset-0 hidden dark:block" aria-hidden="true">
+                <div class="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-brand-soft/80 blur-3xl dark:bg-brand/10"></div>
+                <div class="absolute -bottom-40 -right-24 h-[28rem] w-[28rem] rounded-full bg-brand/10 blur-3xl dark:bg-brand/5"></div>
+            </div>
 
-                <a href="{{ route('dashboard') }}" class="relative block">
-                    <x-application-logo class="h-10 w-auto" />
+            <header class="relative z-10 flex flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-6 lg:px-8">
+                <a href="{{ route('dashboard') }}" class="inline-flex min-w-0 text-brand">
+                    <x-application-logo class="h-9 w-auto sm:h-10" />
                 </a>
 
-                <div class="relative max-w-md">
-                    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-soft dark:text-brand">Secure internal system</p>
-                    <h1 class="mt-4 text-4xl font-semibold leading-tight">Crime records, evidence, and reports in one workspace.</h1>
-                    <p class="mt-4 text-sm leading-6 text-white/90 dark:text-muted">Access is limited to authorized personnel and scoped to your assigned role.</p>
+                <div class="flex items-center gap-2">
+                    <a href="{{ route('tips.create') }}" class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-muted transition hover:bg-canvas hover:text-brand">
+                        <x-icon name="inbox" class="h-4 w-4" />
+                        {{ __('Submit a tip') }}
+                    </a>
+                    <x-locale-switcher />
+                    <x-theme-toggle />
                 </div>
+            </header>
 
-                <p class="relative text-xs text-brand-soft/70 dark:text-muted">Authorized personnel only</p>
-            </div>
-
-            <div class="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6 lg:min-h-0">
-                <div class="w-full max-w-md">
-                    <div class="mb-4 flex items-center justify-between gap-3">
-                        <div class="text-brand lg:hidden">
-                            <x-application-logo class="h-9 w-auto" />
-                        </div>
-
-                        <x-theme-toggle class="ml-auto" />
-                    </div>
-
-                    <div class="rounded-xl border border-line bg-surface p-6 shadow-card sm:p-8">
-                        {{ $slot }}
-                    </div>
+            <main class="relative z-10 flex flex-1 items-center justify-center px-4 pb-8 sm:px-6">
+                <div class="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-card sm:p-8">
+                    {{ $slot }}
                 </div>
-            </div>
+            </main>
+
+            <footer class="relative z-10 px-4 pb-6 text-center text-xs text-muted">
+                {{ __('Authorized personnel only') }}
+            </footer>
         </div>
     </body>
 </html>

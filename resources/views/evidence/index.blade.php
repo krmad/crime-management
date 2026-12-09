@@ -53,9 +53,10 @@
                             <th scope="col" class="px-5 py-3 font-semibold">{{ __('Reference') }}</th>
                             <th scope="col" class="px-5 py-3 font-semibold">{{ __('Title') }}</th>
                             <th scope="col" class="px-5 py-3 font-semibold">{{ __('Case') }}</th>
+                            <th scope="col" class="px-5 py-3 font-semibold">{{ __('Incident location') }}</th>
                             <th scope="col" class="px-5 py-3 font-semibold">{{ __('Collected') }}</th>
                             <th scope="col" class="px-5 py-3 font-semibold">{{ __('Status') }}</th>
-                            <th scope="col" class="px-5 py-3 font-semibold">{{ __('Storage location') }}</th>
+                            <th scope="col" class="px-5 py-3 font-semibold">{{ __('Evidence storage location') }}</th>
                             <th scope="col" class="px-5 py-3 font-semibold">{{ __('Actions') }}</th>
                         </tr>
                     </x-slot>
@@ -70,6 +71,7 @@
                             <td class="px-5 py-4">
                                 <a href="{{ route('cases.show', $item->case) }}" class="font-medium text-brand hover:text-brand-dark hover:underline">{{ $item->case->title }}</a>
                             </td>
+                            <td class="px-5 py-4 text-muted">{{ $item->case->location }}</td>
                             <td class="whitespace-nowrap px-5 py-4 text-muted">
                                 {{ $item->collected_at?->format('M d, Y') }}
                                 <span class="mt-0.5 block text-xs">{{ $item->collector?->name ?? '—' }}</span>

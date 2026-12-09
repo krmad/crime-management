@@ -113,7 +113,10 @@ test('suspect profile hides case associations outside the users access', functio
     $otherOfficer = suspectTestUser(UserRole::PoliceOfficer);
 
     $suspect = Suspect::factory()->create(['full_name' => 'Shared Suspect']);
-    $visibleCase = CrimeCase::factory()->withCreator($officer)->create(['title' => 'Visible Suspect Case']);
+    $visibleCase = CrimeCase::factory()->withCreator($officer)->create([
+        'title' => 'Visible Suspect Case',
+        'location' => 'North Precinct',
+    ]);
     $hiddenCase = CrimeCase::factory()->withCreator($otherOfficer)->create(['title' => 'Hidden Suspect Case']);
 
     $visibleCase->suspects()->attach($suspect);
@@ -122,6 +125,8 @@ test('suspect profile hides case associations outside the users access', functio
     $this->actingAs($officer)->get(route('suspects.show', $suspect))
         ->assertOk()
         ->assertSee('Visible Suspect Case')
+        ->assertSee('Incident location')
+        ->assertSee('North Precinct')
         ->assertDontSee('Hidden Suspect Case');
 
     $hiddenSuspect = Suspect::factory()->create(['full_name' => 'Hidden Suspect']);

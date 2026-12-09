@@ -386,7 +386,7 @@ test('case creation form treats the suspect name as optional and explains the No
     $this->actingAs($officer)->get(route('cases.create'))
         ->assertOk()
         ->assertSee('name="location"', false)
-        ->assertSee('Location <span class="text-danger" aria-hidden="true">*</span>', false)
+        ->assertSee('Incident location <span class="text-danger" aria-hidden="true">*</span>', false)
         ->assertSee('Incident location map')
         ->assertSee('incidentLocationPicker(', false)
         ->assertSee('name="latitude"', false)
